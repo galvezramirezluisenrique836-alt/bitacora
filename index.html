@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Bitácora de Tareas">
+  <title>Bitácora de Tareas Pendientes</title>
+  <title>Bitácora de Tareas Pendientes</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- Login (sincronización) -->
+  <div id="login-overlay" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-50 dark:bg-slate-950">
+    <form id="login-form" class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <img src="icons/icon-192.png" alt="" class="w-10 h-10 rounded-xl">
+        <div>
+          <h2 class="text-lg font-bold">Bitácora de Tareas</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Entra para sincronizar tu celular y tu PC</p>
+        </div>
+      </div>
+      <div>
+        <label for="login-email" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Correo</label>
+        <input id="login-email" type="email" autocomplete="username" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label for="login-pass" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Contraseña</label>
+        <input id="login-pass" type="password" autocomplete="current-password" required minlength="6" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <p id="login-msg" class="text-xs text-rose-600 min-h-[1rem]"></p>
+      <button id="btn-login" type="submit" class="w-full py-2.5 rounded-xl font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">Entrar</button>
+      <button id="btn-signup" type="button" class="w-full py-2.5 rounded-xl font-semibold border border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950 disabled:opacity-50">Crear mi cuenta (primera vez)</button>
+      <button id="btn-reset" type="button" class="w-full text-xs text-slate-500 hover:underline disabled:opacity-50">Olvidé mi contraseña</button>
+    </form>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="notebook-pen" class="lucide lucide-notebook-pen w-5 h-5"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"></path><path d="M2 6h4"></path><path d="M2 10h4"></path><path d="M2 14h4"></path><path d="M2 18h4"></path><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"></path></svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Bitácora de Tareas</h1>
+          <p id="header-date" class="text-xs text-slate-500 dark:text-slate-400 truncate">jueves, 17 de diciembre de 2026</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <span id="sync-status" class="hidden sm:inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] text-slate-500 dark:text-slate-400" title="Estado de sincronización"><span class="dot inline-block w-2 h-2 rounded-full bg-slate-400"></span><span class="txt">Conectando…</span></span>
+        <button id="btn-install-app" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 dark:hover:bg-blue-900/60 transition-colors" title="Instalar aplicación">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="download" class="lucide lucide-download w-4 h-4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>
+          <span class="hidden sm:inline">Instalar</span>
+        </button>
+        <button id="btn-backup-modal" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors" title="Respaldar o importar datos">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="hard-drive-download" class="lucide lucide-hard-drive-download w-4 h-4"><path d="M12 2v8"></path><path d="m16 6-4 4-4-4"></path><rect width="20" height="8" x="2" y="14" rx="2"></rect><path d="M6 18h.01"></path><path d="M10 18h.01"></path></svg>
+          <span class="hidden md:inline">Respaldo</span>
+        </button>
+        <button id="btn-theme-toggle" type="button" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors" title="Cambiar tema">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="moon" class="lucide lucide-moon w-4 h-4 dark:hidden"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="sun" class="lucide lucide-sun w-4 h-4 hidden dark:block"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+        </button>
+        <button id="btn-new-task" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="plus" class="lucide lucide-plus w-4 h-4"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+          <span>Nueva</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
+    <!-- KPI Summary Row -->
+    <section aria-label="Resumen de tareas" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
+          <span>Pendientes</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="circle-dashed" class="lucide lucide-circle-dashed w-4 h-4 text-amber-500"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"></path><path d="M13.9 21.818a10 10 0 0 1-3.8 0"></path><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"></path><path d="M2.182 13.9a10 10 0 0 1 0-3.8"></path><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"></path><path d="M21.818 10.1a10 10 0 0 1 0 3.8"></path><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"></path><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"></path></svg>
+        </div>
+        <div id="kpi-pending" class="mt-2 text-2xl font-bold">2</div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
+          <span>En progreso</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="clock" class="lucide lucide-clock w-4 h-4 text-blue-500"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        </div>
+        <div id="kpi-progress" class="mt-2 text-2xl font-bold">1</div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
+          <span>Completadas</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="check-circle-2" class="lucide lucide-check-circle-2 w-4 h-4 text-emerald-500"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-done" class="text-2xl font-bold">1</span>
+          <span id="kpi-percent" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">25%</span>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
+          <span>Alta prioridad</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="alert-triangle" class="lucide lucide-alert-triangle w-4 h-4 text-rose-500"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+        </div>
+        <div id="kpi-urgent" class="mt-2 text-2xl font-bold">1</div>
+      </div>
+    </section>
+
+    <!-- Progress Bar -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+      <div class="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">
+        <span>Avance general de tu bitácora</span>
+        <span id="progress-label">1 de 4 completadas (25%)</span>
+      </div>
+      <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+        <div id="progress-bar" class="h-full bg-gradient-to-r from-blue-600 to-emerald-500 rounded-full transition-all duration-300" style="width: 25%;"></div>
+      </div>
+    </section>
+
+    <!-- Quick Add Bar -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm">
+      <form id="quick-add-form" class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="sparkles" class="lucide lucide-sparkles w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path><path d="M4 17v2"></path><path d="M5 18H3"></path></svg>
+          <input id="quick-title" type="text" required="" placeholder="Registro rápido: escribe una tarea pendiente y presiona Enter..." class="w-full pl-10 pr-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="quick-category" aria-label="Categoría rápida" class="px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="Trabajo">Trabajo</option>
+            <option value="Personal">Personal</option>
+            <option value="Estudios">Estudios</option>
+            <option value="Trámites">Trámites</option>
+            <option value="Proyecto">Proyecto</option>
+          </select>
+          <select id="quick-priority" aria-label="Prioridad rápida" class="px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="media">Media</option>
+            <option value="alta">Alta</option>
+            <option value="baja">Baja</option>
+          </select>
+          <button type="submit" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-700 transition-colors shrink-0">
+            Agregar
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- View Tabs & Filters -->
+    <section class="space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- View Switcher -->
+        <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 self-start">
+          <button id="tab-tasks" type="button" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm inline-flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="list-checks" class="lucide lucide-list-checks w-4 h-4"><path d="m3 17 2 2 4-4"></path><path d="m3 7 2 2 4-4"></path><path d="M13 6h8"></path><path d="M13 12h8"></path><path d="M13 18h8"></path></svg>
+            <span>Tareas</span>
+          </button>
+          <button id="tab-logbook" type="button" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="book-open" class="lucide lucide-book-open w-4 h-4"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>
+            <span>Bitácora diaria</span>
+          </button>
+        </div>
+
+        <!-- Search & Filter Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 sm:w-56">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" class="lucide lucide-search w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            <input id="filter-search" type="search" placeholder="Buscar en bitácora..." class="w-full pl-9 pr-3 py-1.5 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <select id="filter-category" aria-label="Filtrar por categoría" class="px-3 py-1.5 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="todas">Todas las categorías</option>
+            <option value="Trabajo">Trabajo</option>
+            <option value="Personal">Personal</option>
+            <option value="Estudios">Estudios</option>
+            <option value="Trámites">Trámites</option>
+            <option value="Proyecto">Proyecto</option>
+          </select>
+          <select id="filter-priority" aria-label="Filtrar por prioridad" class="px-3 py-1.5 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="todas">Prioridad: Todas</option>
+            <option value="alta">Alta</option>
+            <option value="media">Media</option>
+            <option value="baja">Baja</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Status Pills -->
+      <div id="status-pills" class="flex flex-wrap items-center gap-2">
+        <button type="button" data-status="todas" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-blue-600 text-white transition-colors">Todas</button>
+        <button type="button" data-status="pendiente" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Pendientes</button>
+        <button type="button" data-status="en_progreso" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">En progreso</button>
+        <button type="button" data-status="completada" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Completadas</button>
+      </div>
+    </section>
+
+    <!-- Tasks View -->
+    <section id="view-tasks" class="space-y-3">
+            <article data-task-id="t-1797547420844-1" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-800 rounded-2xl p-4 shadow-sm transition-all ">
+              <div class="flex items-start gap-3">
+                <button type="button" data-action="toggle-done" data-id="t-1797547420844-1" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors border-slate-300 dark:border-slate-600 hover:border-blue-500" title="Marcar como completada">
+                  
+                </button>
+
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">Trabajo</span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">Alta</span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">En progreso</span>
+                    
+                      <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="calendar" class="lucide lucide-calendar w-3 h-3"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg>
+                        17-dic.
+                      </span>
+                    
+                  </div>
+
+                  <h3 class="text-sm sm:text-base font-semibold leading-snug text-slate-900 dark:text-slate-100">
+                    Revisar pendientes críticos de la semana
+                  </h3>
+
+                  <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 line-clamp-2">Priorizar entregas con fecha límite próxima y confirmar responsables.</p>
+
+                  
+                    <div class="mt-2.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="corner-down-right" class="lucide lucide-corner-down-right w-3.5 h-3.5 text-blue-500 shrink-0"><polyline points="15 10 20 15 15 20"></polyline><path d="M4 4v7a4 4 0 0 0 4 4h12"></path></svg>
+                      <span class="truncate flex-1"><strong class="font-medium text-slate-700 dark:text-slate-200">Último avance:</strong> Se listaron los 3 frentes principales para hoy.</span>
+                      <span class="text-[11px] text-slate-400 shrink-0">05:43 p. m.</span>
+                    </div>
+                  
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-action="cycle-status" data-id="t-1797547420844-1" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors" title="Cambiar estado rápido">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="refresh-cw" class="lucide lucide-refresh-cw w-4 h-4"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+                  </button>
+                  <button type="button" data-action="edit-task" data-id="t-1797547420844-1" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative" title="Editar o registrar avances">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                    <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">1</span>
+                  </button>
+                  <button type="button" data-action="delete-task" data-id="t-1797547420844-1" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors" title="Eliminar tarea">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" class="lucide lucide-trash-2 w-4 h-4"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg>
+                  </button>
+                </div>
+              </div>
+            </article>
+          
+            <article data-task-id="t-1797547420844-2" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-800 rounded-2xl p-4 shadow-sm transition-all ">
+              <div class="flex items-start gap-3">
+                <button type="button" data-action="toggle-done" data-id="t-1797547420844-2" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors border-slate-300 dark:border-slate-600 hover:border-blue-500" title="Marcar como completada">
+                  
+                </button>
+
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">Proyecto</span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">Media</span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">Pendiente</span>
+                    
+                      <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="calendar" class="lucide lucide-calendar w-3 h-3"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg>
+                        19-dic.
+                      </span>
+                    
+                  </div>
+
+                  <h3 class="text-sm sm:text-base font-semibold leading-snug text-slate-900 dark:text-slate-100">
+                    Organizar documentos y archivos de respaldo
+                  </h3>
+
+                  <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 line-clamp-2">Verificar que la carpeta compartida tenga la última versión actualizada.</p>
+
+                  
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-action="cycle-status" data-id="t-1797547420844-2" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors" title="Cambiar estado rápido">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="refresh-cw" class="lucide lucide-refresh-cw w-4 h-4"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+                  </button>
+                  <button type="button" data-action="edit-task" data-id="t-1797547420844-2" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative" title="Editar o registrar avances">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                    
+                  </button>
+                  <button type="button" data-action="delete-task" data-id="t-1797547420844-2" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors" title="Eliminar tarea">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" class="lucide lucide-trash-2 w-4 h-4"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg>
+                  </button>
+                </div>
+              </div>
+            </article>
+          
+            <article data-task-id="t-1797547420844-3" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-800 rounded-2xl p-4 shadow-sm transition-all ">
+              <div class="flex items-start gap-3">
+                <button type="button" data-action="toggle-done" data-id="t-1797547420844-3" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors border-slate-300 dark:border-slate-600 hover:border-blue-500" title="Marcar como completada">
+                  
+                </button>
+
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">Estudios</span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">Media</span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">Pendiente</span>
+                    
+                      <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="calendar" class="lucide lucide-calendar w-3 h-3"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg>
+                        20-dic.
+                      </span>
+                    
+                  </div>
+
+                  <h3 class="text-sm sm:text-base font-semibold leading-snug text-slate-900 dark:text-slate-100">
+                    Completar sesión de práctica y apuntes
+                  </h3>
+
+                  <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 line-clamp-2">Dedicar 45 minutos sin distracciones y anotar dudas clave.</p>
+
+                  
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-action="cycle-status" data-id="t-1797547420844-3" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors" title="Cambiar estado rápido">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="refresh-cw" class="lucide lucide-refresh-cw w-4 h-4"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+                  </button>
+                  <button type="button" data-action="edit-task" data-id="t-1797547420844-3" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative" title="Editar o registrar avances">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                    
+                  </button>
+                  <button type="button" data-action="delete-task" data-id="t-1797547420844-3" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors" title="Eliminar tarea">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" class="lucide lucide-trash-2 w-4 h-4"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg>
+                  </button>
+                </div>
+              </div>
+            </article>
+          
+            <article data-task-id="t-1797547420844-4" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-800 rounded-2xl p-4 shadow-sm transition-all opacity-75">
+              <div class="flex items-start gap-3">
+                <button type="button" data-action="toggle-done" data-id="t-1797547420844-4" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors bg-emerald-500 border-emerald-500 text-white" title="Marcar como pendiente">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="check" class="lucide lucide-check w-3.5 h-3.5"><path d="M20 6 9 17l-5-5"></path></svg>
+                </button>
+
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">Personal</span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Baja</span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">Completada</span>
+                    
+                      <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="calendar" class="lucide lucide-calendar w-3 h-3"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg>
+                        17-dic.
+                      </span>
+                    
+                  </div>
+
+                  <h3 class="text-sm sm:text-base font-semibold leading-snug line-through text-slate-400 dark:text-slate-500">
+                    Configurar mi bitácora personal de tareas
+                  </h3>
+
+                  <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 line-clamp-2">Probar filtros, registro de avances y exportación de respaldo.</p>
+
+                  
+                    <div class="mt-2.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="corner-down-right" class="lucide lucide-corner-down-right w-3.5 h-3.5 text-blue-500 shrink-0"><polyline points="15 10 20 15 15 20"></polyline><path d="M4 4v7a4 4 0 0 0 4 4h12"></path></svg>
+                      <span class="truncate flex-1"><strong class="font-medium text-slate-700 dark:text-slate-200">Último avance:</strong> Bitácora inicializada y lista para usar.</span>
+                      <span class="text-[11px] text-slate-400 shrink-0">05:43 p. m.</span>
+                    </div>
+                  
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-action="cycle-status" data-id="t-1797547420844-4" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors" title="Cambiar estado rápido">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="refresh-cw" class="lucide lucide-refresh-cw w-4 h-4"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+                  </button>
+                  <button type="button" data-action="edit-task" data-id="t-1797547420844-4" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative" title="Editar o registrar avances">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                    <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">1</span>
+                  </button>
+                  <button type="button" data-action="delete-task" data-id="t-1797547420844-4" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors" title="Eliminar tarea">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" class="lucide lucide-trash-2 w-4 h-4"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg>
+                  </button>
+                </div>
+              </div>
+            </article>
+          </section>
+
+    <!-- Daily Logbook View -->
+    <section id="view-logbook" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <h2 class="text-sm font-semibold mb-2 flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pen-line" class="lucide lucide-pen-line w-4 h-4 text-blue-600"><path d="M12 20h9"></path><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"></path></svg>
+          <span>Agregar nota rápida a la bitácora de hoy</span>
+        </h2>
+        <form id="daily-note-form" class="flex flex-col sm:flex-row gap-2">
+          <input id="daily-note-input" type="text" required="" placeholder="Ej. Se coordinó entrega para el viernes, falta confirmar presupuesto..." class="flex-1 px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors shrink-0">
+            Registrar nota
+          </button>
+        </form>
+      </div>
+      <div id="logbook-timeline" class="space-y-4"></div>
+    </section>
+  </main>
+
+  <!-- Modal: Create / Edit Task & Bitácora de Avances -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h2 id="task-modal-title" class="text-base font-bold">Nueva tarea</h2>
+        <button id="btn-close-task-modal" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" class="lucide lucide-x w-5 h-5"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto custom-scroll space-y-4">
+        <form id="task-form" class="space-y-4">
+          <input id="task-id" type="hidden">
+          <div>
+            <label for="task-title" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Título de la tarea *</label>
+            <input id="task-title" type="text" required="" placeholder="¿Qué necesitas hacer?" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="task-category" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Categoría</label>
+              <select id="task-category" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="Trabajo">Trabajo</option>
+                <option value="Personal">Personal</option>
+                <option value="Estudios">Estudios</option>
+                <option value="Trámites">Trámites</option>
+                <option value="Proyecto">Proyecto</option>
+              </select>
+            </div>
+            <div>
+              <label for="task-priority" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Prioridad</label>
+              <select id="task-priority" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="alta">Alta</option>
+                <option value="media" selected="">Media</option>
+                <option value="baja">Baja</option>
+              </select>
+            </div>
+            <div>
+              <label for="task-status" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Estado</label>
+              <select id="task-status" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="pendiente">Pendiente</option>
+                <option value="en_progreso">En progreso</option>
+                <option value="completada">Completada</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="task-due" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Fecha límite (opcional)</label>
+            <input id="task-due" type="date" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+
+          <div>
+            <label for="task-notes" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Descripción / Detalles</label>
+            <textarea id="task-notes" rows="3" placeholder="Detalles clave, enlaces, responsables o pasos..." class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button id="btn-cancel-task" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm">Guardar tarea</button>
+          </div>
+        </form>
+
+        <!-- Task Progress Log Section (Visible when editing) -->
+        <div id="task-logs-section" class="hidden pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="history" class="lucide lucide-history w-3.5 h-3.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>
+            <span>Historial de avances de esta tarea</span>
+          </h3>
+          <form id="task-log-form" class="flex gap-2">
+            <input id="task-log-input" type="text" placeholder="Registrar un avance o comentario con fecha..." class="flex-1 px-3 py-1.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-blue-600 hover:opacity-90 shrink-0">Anotar</button>
+          </form>
+          <ul id="task-logs-list" class="space-y-2 max-h-40 overflow-y-auto custom-scroll"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Install PWA Guide -->
+  <div id="install-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h2 class="text-base font-bold flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="smartphone" class="lucide lucide-smartphone w-4 h-4 text-blue-600"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path d="M12 18h.01"></path></svg>
+          <span>Instalar tu Bitácora</span>
+        </h2>
+        <button id="btn-close-install-modal" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" class="lucide lucide-x w-5 h-5"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-sm text-slate-600 dark:text-slate-300">
+        <div id="native-install-box" class="hidden p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800">
+          <p class="font-medium text-blue-900 dark:text-blue-200 mb-2">Tu navegador permite instalar esta bitácora directamente como app.</p>
+          <button id="btn-trigger-native-install" type="button" class="w-full py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 transition-colors">
+            Instalar ahora
+          </button>
+        </div>
+
+        <p>Tu bitácora se sincroniza con tu cuenta: lo que anotes en el celular aparece en la PC y viceversa.</p>
+
+        <div class="space-y-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <p class="font-semibold text-slate-900 dark:text-white mb-1">En computadora (Chrome / Edge)</p>
+            <p>Abre la bitácora en Chrome o Edge y pulsa el ícono de <strong>Instalar</strong> en la barra de direcciones (o <em>Menú → Transmitir, guardar y compartir → Instalar página como aplicación</em>).</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <p class="font-semibold text-slate-900 dark:text-white mb-1">En celular (Android / iPhone)</p>
+            <p>Instala el APK <strong>Bitácora</strong> en tu Android, o abre el enlace en Chrome y elige <strong>Instalar aplicación</strong>.</p>
+          </div>
+        </div>
+
+        <button id="btn-download-html" type="button" class="hidden w-full py-2.5 rounded-xl font-semibold bg-slate-900 text-white dark:bg-blue-600 hover:opacity-90 transition-opacity inline-flex items-center justify-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-code-2" class="lucide lucide-file-code-2 w-4 h-4"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="m5 12-3 3 3 3"></path><path d="m9 18 3-3-3-3"></path></svg>
+          <span>Descargar archivo instalable (.html)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Backup / Import -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h2 class="text-base font-bold flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="database" class="lucide lucide-database w-4 h-4 text-blue-600"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></svg>
+          <span>Respaldo y Sincronización</span>
+        </h2>
+        <button id="btn-close-backup-modal" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" class="lucide lucide-x w-5 h-5"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-sm">
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-semibold">Cuenta sincronizada</p>
+            <p id="sync-user" class="text-xs text-slate-500 truncate">—</p>
+          </div>
+          <button id="btn-logout" type="button" class="shrink-0 text-xs font-semibold text-rose-600 hover:underline">Cerrar sesión</button>
+        </div>
+        <p class="text-slate-600 dark:text-slate-300 text-xs">Exporta tu bitácora para moverla entre tu PC y celular o guardar una copia en Excel/CSV.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="btn-export-json" type="button" class="py-2.5 px-3 rounded-xl font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors inline-flex items-center justify-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="download" class="lucide lucide-download w-4 h-4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>
+            <span>Exportar JSON</span>
+          </button>
+          <button id="btn-export-csv" type="button" class="py-2.5 px-3 rounded-xl font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors inline-flex items-center justify-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="table" class="lucide lucide-table w-4 h-4"><path d="M12 3v18"></path><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="M3 15h18"></path></svg>
+            <span>Exportar CSV</span>
+          </button>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
+          <label for="input-import-json" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Restaurar desde respaldo (.json)</label>
+          <input id="input-import-json" type="file" accept=".json,application/json" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 dark:file:bg-slate-800 dark:file:text-slate-200">
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <span class="text-xs text-slate-500">¿Empezar desde cero?</span>
+          <button id="btn-clear-all" type="button" class="text-xs font-semibold text-rose-600 hover:underline">Borrar todas las tareas</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Delete -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-sm p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" class="lucide lucide-trash-2 w-5 h-5"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-base font-bold">Confirmar acción</h3>
+          <p id="confirm-message" class="text-xs text-slate-600 dark:text-slate-400 mt-1"></p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btn-confirm-cancel" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Cancelar</button>
+        <button id="btn-confirm-ok" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold shadow-lg transition-all">
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="check-circle" class="lucide lucide-check-circle w-4 h-4 text-emerald-400 dark:text-emerald-600"><path d="M21.801 10A10 10 0 1 1 17 3.335"></path><path d="m9 11 3 3L22 4"></path></svg>
+    <span id="toast-message">Guardado</span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'bitacora_tareas_v1';
+      const THEME_KEY = 'bitacora_theme_v1';
+
+      let deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        const box = document.getElementById('native-install-box');
+        if (box) box.classList.remove('hidden');
+      });
+
+      function todayISO(offsetDays = 0) {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function nowStamp() {
+        return new Date().toISOString();
+      }
+
+      function createSampleData() {
+        const now = nowStamp();
+        return {
+          tasks: [
+            {
+              id: 't-' + Date.now() + '-1',
+              title: 'Revisar pendientes críticos de la semana',
+              category: 'Trabajo',
+              priority: 'alta',
+              status: 'en_progreso',
+              dueDate: todayISO(0),
+              notes: 'Priorizar entregas con fecha límite próxima y confirmar responsables.',
+              createdAt: now,
+              updatedAt: now,
+              logs: [
+                { id: 'l-1', text: 'Se listaron los 3 frentes principales para hoy.', at: now }
+              ]
+            },
+            {
+              id: 't-' + Date.now() + '-2',
+              title: 'Organizar documentos y archivos de respaldo',
+              category: 'Proyecto',
+              priority: 'media',
+              status: 'pendiente',
+              dueDate: todayISO(2),
+              notes: 'Verificar que la carpeta compartida tenga la última versión actualizada.',
+              createdAt: now,
+              updatedAt: now,
+              logs: []
+            },
+            {
+              id: 't-' + Date.now() + '-3',
+              title: 'Completar sesión de práctica y apuntes',
+              category: 'Estudios',
+              priority: 'media',
+              status: 'pendiente',
+              dueDate: todayISO(3),
+              notes: 'Dedicar 45 minutos sin distracciones y anotar dudas clave.',
+              createdAt: now,
+              updatedAt: now,
+              logs: []
+            },
+            {
+              id: 't-' + Date.now() + '-4',
+              title: 'Configurar mi bitácora personal de tareas',
+              category: 'Personal',
+              priority: 'baja',
+              status: 'completada',
+              dueDate: todayISO(0),
+              notes: 'Probar filtros, registro de avances y exportación de respaldo.',
+              createdAt: now,
+              updatedAt: now,
+              logs: [
+                { id: 'l-2', text: 'Bitácora inicializada y lista para usar.', at: now }
+              ]
+            }
+          ],
+          dailyNotes: [
+            {
+              id: 'n-' + Date.now(),
+              text: 'Inicio de bitácora: aquí quedarán registrados tus avances diarios y cambios de estado.',
+              at: now
+            }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.tasks)) {
+              if (!Array.isArray(parsed.dailyNotes)) parsed.dailyNotes = [];
+              return parsed;
+            }
+          }
+        } catch (e) {
+          // Fallback to in-memory sample state
+        }
+        return createSampleData();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Storage blocked in sandbox, keep in memory
+        }
+        if (window.BitacoraSync) window.BitacoraSync.push(state);
+      }
+
+      let state = loadState();
+      let currentView = 'tasks'; // 'tasks' | 'logbook'
+      let filters = {
+        search: '',
+        status: 'todas',
+        category: 'todas',
+        priority: 'todas'
+      };
+      let pendingConfirmCallback = null;
+      let toastTimer = null;
+
+      // Theme setup
+      function applyTheme(dark) {
+        document.documentElement.classList.toggle('dark', dark);
+        try {
+          localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+        } catch (e) {}
+      }
+
+      (function initTheme() {
+        let saved = null;
+        try {
+          saved = localStorage.getItem(THEME_KEY);
+        } catch (e) {}
+        if (saved === 'dark') applyTheme(true);
+        else if (saved === 'light') applyTheme(false);
+        else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) applyTheme(true);
+      })();
+
+      // Header Date
+      const headerDateEl = document.getElementById('header-date');
+      headerDateEl.textContent = new Date().toLocaleDateString('es-PE', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toast-message');
+        toastMsg.textContent = msg;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 2400);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatTime(iso) {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '';
+        return d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function formatDateShort(isoDate) {
+        if (!isoDate) return '';
+        const parts = isoDate.split('-');
+        if (parts.length !== 3) return isoDate;
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        return d.toLocaleDateString('es-PE', { day: '2-digit', month: 'short' });
+      }
+
+      function formatDayHeading(dateKey) {
+        const today = todayISO(0);
+        const yesterday = todayISO(-1);
+        if (dateKey === today) return 'Hoy';
+        if (dateKey === yesterday) return 'Ayer';
+        const parts = dateKey.split('-');
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        return d.toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+      }
+
+      function getPriorityBadge(priority) {
+        if (priority === 'alta') {
+          return '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">Alta</span>';
+        }
+        if (priority === 'baja') {
+          return '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Baja</span>';
+        }
+        return '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">Media</span>';
+      }
+
+      function getStatusBadge(status) {
+        if (status === 'completada') {
+          return '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">Completada</span>';
+        }
+        if (status === 'en_progreso') {
+          return '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">En progreso</span>';
+        }
+        return '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">Pendiente</span>';
+      }
+
+      function updateKPIs() {
+        const total = state.tasks.length;
+        const pending = state.tasks.filter((t) => t.status === 'pendiente').length;
+        const progress = state.tasks.filter((t) => t.status === 'en_progreso').length;
+        const done = state.tasks.filter((t) => t.status === 'completada').length;
+        const urgent = state.tasks.filter((t) => t.priority === 'alta' && t.status !== 'completada').length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        document.getElementById('kpi-pending').textContent = pending;
+        document.getElementById('kpi-progress').textContent = progress;
+        document.getElementById('kpi-done').textContent = done;
+        document.getElementById('kpi-percent').textContent = pct + '%';
+        document.getElementById('kpi-urgent').textContent = urgent;
+        document.getElementById('progress-label').textContent = `${done} de ${total} completadas (${pct}%)`;
+        document.getElementById('progress-bar').style.width = pct + '%';
+      }
+
+      function getFilteredTasks() {
+        const q = filters.search.trim().toLowerCase();
+        const priorityRank = { alta: 0, media: 1, baja: 2 };
+        const statusRank = { en_progreso: 0, pendiente: 1, completada: 2 };
+
+        return state.tasks
+          .filter((t) => {
+            if (filters.status !== 'todas' && t.status !== filters.status) return false;
+            if (filters.category !== 'todas' && t.category !== filters.category) return false;
+            if (filters.priority !== 'todas' && t.priority !== filters.priority) return false;
+            if (q) {
+              const hay = `${t.title} ${t.notes || ''} ${t.category} ${(t.logs || []).map((l) => l.text).join(' ')}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            if (statusRank[a.status] !== statusRank[b.status]) return statusRank[a.status] - statusRank[b.status];
+            if (priorityRank[a.priority] !== priorityRank[b.priority]) return priorityRank[a.priority] - priorityRank[b.priority];
+            return new Date(b.updatedAt) - new Date(a.updatedAt);
+          });
+      }
+
+      function renderTasks() {
+        const container = document.getElementById('view-tasks');
+        const list = getFilteredTasks();
+        const today = todayISO(0);
+
+        if (list.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-8 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">No hay tareas que coincidan con este filtro</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Usa el registro rápido arriba o cambia los filtros para ver tus pendientes.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = list.map((task) => {
+          const isDone = task.status === 'completada';
+          const isOverdue = task.dueDate && task.dueDate < today && !isDone;
+          const logsCount = (task.logs || []).length;
+          const latestLog = logsCount > 0 ? task.logs[0] : null;
+
+          return `
+            <article data-task-id="${escapeHtml(task.id)}" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-800 rounded-2xl p-4 shadow-sm transition-all ${isDone ? 'opacity-75' : ''}">
+              <div class="flex items-start gap-3">
+                <button type="button" data-action="toggle-done" data-id="${escapeHtml(task.id)}" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${isDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 hover:border-blue-500'}" title="${isDone ? 'Marcar como pendiente' : 'Marcar como completada'}">
+                  ${isDone ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                </button>
+
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">${escapeHtml(task.category)}</span>
+                    ${getPriorityBadge(task.priority)}
+                    ${getStatusBadge(task.status)}
+                    ${task.dueDate ? `
+                      <span class="inline-flex items-center gap-1 text-[11px] font-medium ${isOverdue ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}">
+                        <i data-lucide="calendar" class="w-3 h-3"></i>
+                        ${formatDateShort(task.dueDate)}${isOverdue ? ' (Vencida)' : ''}
+                      </span>
+                    ` : ''}
+                  </div>
+
+                  <h3 class="text-sm sm:text-base font-semibold leading-snug ${isDone ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'}">
+                    ${escapeHtml(task.title)}
+                  </h3>
+
+                  ${task.notes ? `<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 line-clamp-2">${escapeHtml(task.notes)}</p>` : ''}
+
+                  ${latestLog ? `
+                    <div class="mt-2.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                      <i data-lucide="corner-down-right" class="w-3.5 h-3.5 text-blue-500 shrink-0"></i>
+                      <span class="truncate flex-1"><strong class="font-medium text-slate-700 dark:text-slate-200">Último avance:</strong> ${escapeHtml(latestLog.text)}</span>
+                      <span class="text-[11px] text-slate-400 shrink-0">${formatTime(latestLog.at)}</span>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-action="cycle-status" data-id="${escapeHtml(task.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors" title="Cambiar estado rápido">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                  </button>
+                  <button type="button" data-action="edit-task" data-id="${escapeHtml(task.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative" title="Editar o registrar avances">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                    ${logsCount > 0 ? `<span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">${logsCount}</span>` : ''}
+                  </button>
+                  <button type="button" data-action="delete-task" data-id="${escapeHtml(task.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors" title="Eliminar tarea">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderLogbook() {
+        const container = document.getElementById('logbook-timeline');
+        const q = filters.search.trim().toLowerCase();
+        const entries = [];
+
+        // Gather daily notes
+        state.dailyNotes.forEach((n) => {
+          entries.push({
+            id: n.id,
+            type: 'note',
+            at: n.at,
+            title: 'Nota de bitácora',
+            text: n.text,
+            badge: 'Nota'
+          });
+        });
+
+        // Gather task logs and task creations
+        state.tasks.forEach((t) => {
+          if (filters.category !== 'todas' && t.category !== filters.category) return;
+          if (filters.priority !== 'todas' && t.priority !== filters.priority) return;
+          if (filters.status !== 'todas' && t.status !== filters.status) return;
+
+          entries.push({
+            id: 'create-' + t.id,
+            taskId: t.id,
+            type: 'task',
+            at: t.createdAt,
+            title: t.title,
+            text: t.notes || `Tarea registrada en ${t.category} (${t.status.replace('_', ' ')}).`,
+            badge: t.category
+          });
+
+          (t.logs || []).forEach((l) => {
+            entries.push({
+              id: l.id,
+              taskId: t.id,
+              type: 'progress',
+              at: l.at,
+              title: t.title,
+              text: l.text,
+              badge: 'Avance'
+            });
+          });
+        });
+
+        const filtered = entries
+          .filter((e) => !q || `${e.title} ${e.text} ${e.badge}`.toLowerCase().includes(q))
+          .sort((a, b) => new Date(b.at) - new Date(a.at));
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-8 text-center text-sm text-slate-500">
+              Aún no hay entradas en la bitácora para este filtro.
+            </div>
+          `;
+          return;
+        }
+
+        // Group by local YYYY-MM-DD
+        const groups = new Map();
+        filtered.forEach((item) => {
+          const d = new Date(item.at);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(item);
+        });
+
+        let html = '';
+        groups.forEach((items, dayKey) => {
+          html += `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+                <h3 class="text-sm font-bold capitalize">${escapeHtml(formatDayHeading(dayKey))}</h3>
+                <span class="text-xs text-slate-400">${items.length} registro${items.length === 1 ? '' : 's'}</span>
+              </div>
+              <ol class="relative border-l border-slate-200 dark:border-slate-700 ml-2 space-y-4">
+                ${items.map((entry) => {
+                  const dotColor = entry.type === 'progress' ? 'bg-emerald-500' : entry.type === 'note' ? 'bg-amber-500' : 'bg-blue-500';
+                  return `
+                    <li class="ml-5">
+                      <span class="absolute -left-1.5 mt-1.5 w-3 h-3 rounded-full ${dotColor} ring-4 ring-white dark:ring-slate-900"></span>
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(entry.badge)}</span>
+                          <span class="text-xs sm:text-sm font-semibold truncate">${escapeHtml(entry.title)}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                          <span class="text-[11px] text-slate-400">${formatTime(entry.at)}</span>
+                          ${entry.taskId ? `<button type="button" data-action="edit-task" data-id="${escapeHtml(entry.taskId)}" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline">Abrir</button>` : ''}
+                          ${entry.type === 'note' ? `<button type="button" data-action="delete-note" data-id="${escapeHtml(entry.id)}" class="text-slate-400 hover:text-rose-500" title="Eliminar nota"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+                        </div>
+                      </div>
+                      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">${escapeHtml(entry.text)}</p>
+                    </li>
+                  `;
+                }).join('')}
+              </ol>
+            </div>
+          `;
+        });
+
+        container.innerHTML = html;
+      }
+
+      function renderAll() {
+        updateKPIs();
+        if (currentView === 'tasks') {
+          document.getElementById('view-tasks').classList.remove('hidden');
+          document.getElementById('view-logbook').classList.add('hidden');
+          renderTasks();
+        } else {
+          document.getElementById('view-tasks').classList.add('hidden');
+          document.getElementById('view-logbook').classList.remove('hidden');
+          renderLogbook();
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // Modal Helpers
+      function openModal(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        pendingConfirmCallback = onConfirm;
+        openModal('confirm-modal');
+      }
+
+      function renderTaskLogsInModal(task) {
+        const listEl = document.getElementById('task-logs-list');
+        const logs = task.logs || [];
+        if (logs.length === 0) {
+          listEl.innerHTML = '<li class="text-xs text-slate-400 italic">Aún no hay avances anotados en esta tarea.</li>';
+          return;
+        }
+        listEl.innerHTML = logs.map((l) => `
+          <li class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs flex items-start justify-between gap-2">
+            <div>
+              <p class="text-slate-800 dark:text-slate-200">${escapeHtml(l.text)}</p>
+              <span class="text-[10px] text-slate-400">${new Date(l.at).toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
+            <button type="button" data-action="delete-task-log" data-task-id="${escapeHtml(task.id)}" data-log-id="${escapeHtml(l.id)}" class="text-slate-400 hover:text-rose-500 p-0.5" title="Eliminar avance">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </li>
+        `).join('');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function openTaskModal(taskId = null) {
+        const form = document.getElementById('task-form');
+        const logsSection = document.getElementById('task-logs-section');
+        form.reset();
+
+        if (taskId) {
+          const task = state.tasks.find((t) => t.id === taskId);
+          if (!task) return;
+          document.getElementById('task-modal-title').textContent = 'Editar tarea y avances';
+          document.getElementById('task-id').value = task.id;
+          document.getElementById('task-title').value = task.title;
+          document.getElementById('task-category').value = task.category;
+          document.getElementById('task-priority').value = task.priority;
+          document.getElementById('task-status').value = task.status;
+          document.getElementById('task-due').value = task.dueDate || '';
+          document.getElementById('task-notes').value = task.notes || '';
+          logsSection.classList.remove('hidden');
+          renderTaskLogsInModal(task);
+        } else {
+          document.getElementById('task-modal-title').textContent = 'Nueva tarea';
+          document.getElementById('task-id').value = '';
+          document.getElementById('task-priority').value = 'media';
+          document.getElementById('task-status').value = 'pendiente';
+          logsSection.classList.add('hidden');
+        }
+        openModal('task-modal');
+        document.getElementById('task-title').focus();
+      }
+
+      // Event Listeners: Header & Navigation
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.contains('dark');
+        applyTheme(!isDark);
+      });
+
+      document.getElementById('btn-new-task').addEventListener('click', () => openTaskModal());
+      document.getElementById('btn-install-app').addEventListener('click', () => openModal('install-modal'));
+      document.getElementById('btn-backup-modal').addEventListener('click', () => openModal('backup-modal'));
+
+      document.getElementById('btn-close-task-modal').addEventListener('click', () => closeModal('task-modal'));
+      document.getElementById('btn-cancel-task').addEventListener('click', () => closeModal('task-modal'));
+      document.getElementById('btn-close-install-modal').addEventListener('click', () => closeModal('install-modal'));
+      document.getElementById('btn-close-backup-modal').addEventListener('click', () => closeModal('backup-modal'));
+      document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+        pendingConfirmCallback = null;
+        closeModal('confirm-modal');
+      });
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback();
+        pendingConfirmCallback = null;
+        closeModal('confirm-modal');
+      });
+
+      // Close modals on backdrop click
+      ['task-modal', 'install-modal', 'backup-modal', 'confirm-modal'].forEach((modalId) => {
+        document.getElementById(modalId).addEventListener('click', (e) => {
+          if (e.target.id === modalId) closeModal(modalId);
+        });
+      });
+
+      // View Tabs
+      const tabTasks = document.getElementById('tab-tasks');
+      const tabLogbook = document.getElementById('tab-logbook');
+
+      function setView(view) {
+        currentView = view;
+        if (view === 'tasks') {
+          tabTasks.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm inline-flex items-center gap-1.5';
+          tabLogbook.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1.5';
+        } else {
+          tabLogbook.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm inline-flex items-center gap-1.5';
+          tabTasks.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1.5';
+        }
+        renderAll();
+      }
+
+      tabTasks.addEventListener('click', () => setView('tasks'));
+      tabLogbook.addEventListener('click', () => setView('logbook'));
+
+      // Filters
+      document.getElementById('filter-search').addEventListener('input', (e) => {
+        filters.search = e.target.value;
+        renderAll();
+      });
+      document.getElementById('filter-category').addEventListener('change', (e) => {
+        filters.category = e.target.value;
+        renderAll();
+      });
+      document.getElementById('filter-priority').addEventListener('change', (e) => {
+        filters.priority = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('status-pills').addEventListener('click', (e) => {
+        const btn = e.target.closest('.status-pill');
+        if (!btn) return;
+        filters.status = btn.dataset.status;
+        document.querySelectorAll('.status-pill').forEach((p) => {
+          const active = p.dataset.status === filters.status;
+          p.className = active
+            ? 'status-pill px-3 py-1 rounded-full text-xs font-semibold bg-blue-600 text-white transition-colors'
+            : 'status-pill px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors';
+        });
+        renderAll();
+      });
+
+      // Quick Add Form
+      document.getElementById('quick-add-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const titleInput = document.getElementById('quick-title');
+        const title = titleInput.value.trim();
+        if (!title) return;
+        const now = nowStamp();
+        state.tasks.unshift({
+          id: 't-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          title,
+          category: document.getElementById('quick-category').value,
+          priority: document.getElementById('quick-priority').value,
+          status: 'pendiente',
+          dueDate: '',
+          notes: '',
+          createdAt: now,
+          updatedAt: now,
+          logs: []
+        });
+        titleInput.value = '';
+        saveState();
+        renderAll();
+        showToast('Tarea agregada a tu bitácora');
+      });
+
+      // Full Task Form (Create / Edit)
+      document.getElementById('task-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('task-id').value;
+        const title = document.getElementById('task-title').value.trim();
+        if (!title) return;
+        const now = nowStamp();
+
+        if (id) {
+          const task = state.tasks.find((t) => t.id === id);
+          if (task) {
+            task.title = title;
+            task.category = document.getElementById('task-category').value;
+            task.priority = document.getElementById('task-priority').value;
+            task.status = document.getElementById('task-status').value;
+            task.dueDate = document.getElementById('task-due').value;
+            task.notes = document.getElementById('task-notes').value.trim();
+            task.updatedAt = now;
+          }
+          showToast('Tarea actualizada');
+        } else {
+          state.tasks.unshift({
+            id: 't-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            title,
+            category: document.getElementById('task-category').value,
+            priority: document.getElementById('task-priority').value,
+            status: document.getElementById('task-status').value,
+            dueDate: document.getElementById('task-due').value,
+            notes: document.getElementById('task-notes').value.trim(),
+            createdAt: now,
+            updatedAt: now,
+            logs: []
+          });
+          showToast('Tarea creada');
+        }
+        saveState();
+        closeModal('task-modal');
+        renderAll();
+      });
+
+      // Add Progress Log inside Task Modal
+      document.getElementById('task-log-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('task-id').value;
+        const input = document.getElementById('task-log-input');
+        const text = input.value.trim();
+        if (!id || !text) return;
+        const task = state.tasks.find((t) => t.id === id);
+        if (!task) return;
+        if (!Array.isArray(task.logs)) task.logs = [];
+        const now = nowStamp();
+        task.logs.unshift({
+          id: 'l-' + Date.now(),
+          text,
+          at: now
+        });
+        task.updatedAt = now;
+        input.value = '';
+        saveState();
+        renderTaskLogsInModal(task);
+        renderAll();
+        showToast('Avance registrado');
+      });
+
+      // Delete Task Log inside Task Modal
+      document.getElementById('task-logs-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action="delete-task-log"]');
+        if (!btn) return;
+        const task = state.tasks.find((t) => t.id === btn.dataset.taskId);
+        if (!task) return;
+        task.logs = (task.logs || []).filter((l) => l.id !== btn.dataset.logId);
+        saveState();
+        renderTaskLogsInModal(task);
+        renderAll();
+      });
+
+      // Daily Note Form
+      document.getElementById('daily-note-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('daily-note-input');
+        const text = input.value.trim();
+        if (!text) return;
+        state.dailyNotes.unshift({
+          id: 'n-' + Date.now(),
+          text,
+          at: nowStamp()
+        });
+        input.value = '';
+        saveState();
+        renderAll();
+        showToast('Nota registrada en la bitácora');
+      });
+
+      // Delegated Actions on Main Area (Tasks & Logbook)
+      document.querySelector('main').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+
+        if (action === 'toggle-done') {
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task) return;
+          task.status = task.status === 'completada' ? 'pendiente' : 'completada';
+          task.updatedAt = nowStamp();
+          saveState();
+          renderAll();
+          showToast(task.status === 'completada' ? 'Tarea completada' : 'Tarea reabierta');
+        } else if (action === 'cycle-status') {
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task) return;
+          const order = ['pendiente', 'en_progreso', 'completada'];
+          const next = order[(order.indexOf(task.status) + 1) % order.length];
+          task.status = next;
+          task.updatedAt = nowStamp();
+          saveState();
+          renderAll();
+          showToast('Estado: ' + next.replace('_', ' '));
+        } else if (action === 'edit-task') {
+          openTaskModal(id);
+        } else if (action === 'delete-task') {
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task) return;
+          openConfirm('Eliminar tarea', `¿Seguro que deseas eliminar "${task.title}" y su historial de avances?`, () => {
+            state.tasks = state.tasks.filter((t) => t.id !== id);
+            saveState();
+            renderAll();
+            showToast('Tarea eliminada');
+          });
+        } else if (action === 'delete-note') {
+          state.dailyNotes = state.dailyNotes.filter((n) => n.id !== id);
+          saveState();
+          renderAll();
+          showToast('Nota eliminada');
+        }
+      });
+
+      // Native PWA Install Trigger
+      document.getElementById('btn-trigger-native-install').addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        document.getElementById('native-install-box').classList.add('hidden');
+        closeModal('install-modal');
+      });
+
+      // Download Standalone HTML
+      document.getElementById('btn-download-html').addEventListener('click', () => {
+        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'bitacora-tareas.html';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Archivo HTML descargado');
+      });
+
+      // Export JSON
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `bitacora-respaldo-${todayISO(0)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Respaldo JSON descargado');
+      });
+
+      // Export CSV
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        const headers = ['Título', 'Categoría', 'Prioridad', 'Estado', 'Fecha límite', 'Notas', 'Avances'];
+        const rows = state.tasks.map((t) => [
+          t.title,
+          t.category,
+          t.priority,
+          t.status,
+          t.dueDate || '',
+          t.notes || '',
+          (t.logs || []).map((l) => l.text).join(' | ')
+        ]);
+        const csv = [headers, ...rows]
+          .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+          .join('\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `bitacora-tareas-${todayISO(0)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Archivo CSV descargado');
+      });
+
+      // Import JSON
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || !Array.isArray(parsed.tasks)) {
+              showToast('Archivo JSON no válido');
+              return;
+            }
+            state = {
+              tasks: parsed.tasks,
+              dailyNotes: Array.isArray(parsed.dailyNotes) ? parsed.dailyNotes : []
+            };
+            saveState();
+            renderAll();
+            closeModal('backup-modal');
+            showToast('Respaldo restaurado correctamente');
+          } catch (err) {
+            showToast('Error al leer el archivo JSON');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // Clear All
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        closeModal('backup-modal');
+        openConfirm('Borrar toda la bitácora', 'Se eliminarán todas las tareas y notas diarias guardadas. Esta acción no se puede deshacer.', () => {
+          state = { tasks: [], dailyNotes: [] };
+          saveState();
+          renderAll();
+          showToast('Bitácora vaciada');
+        });
+      });
+
+      // Hooks de sincronización
+      window.BitacoraApp = {
+        getState: () => state,
+        applyRemote: (remote) => {
+          state = {
+            tasks: Array.isArray(remote.tasks) ? remote.tasks : [],
+            dailyNotes: Array.isArray(remote.dailyNotes) ? remote.dailyNotes : []
+          };
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          renderAll();
+        }
+      };
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+
+  <script>
+    // En el APK: las descargas (JSON/CSV) se guardan en la carpeta Descargas del celular
+    (function () {
+      if (!window.AndroidBridge) return;
+      const orig = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {
+        if (this.download && this.href && this.href.startsWith('blob:')) {
+          const name = this.download;
+          fetch(this.href).then((r) => r.blob()).then((b) => b.text().then((t) => {
+            window.AndroidBridge.saveFile(name, b.type || 'application/octet-stream', t);
+          }));
+          return;
+        }
+        return orig.call(this);
+      };
+    })();
+  </script>
+  <script src="js/sync.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
